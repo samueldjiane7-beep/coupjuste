@@ -4,7 +4,8 @@ const D = globalThis.CJ_DATA;
 const RK = D.padel;
 const CJ = (globalThis.CJ = globalThis.CJ || {});
 CJ.mode = CJ.mode || 'spa'; // 'spa' (hash) ou 'static' (pages)
-CJ.site = 'https://coupjuste.fr';
+CJ.site = CJ.site || 'https://coupjuste.fr';
+CJ.base = CJ.base || '';
 
 /* ---------- utilitaires ---------- */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -89,7 +90,11 @@ const STATIC_PATH = {
 };
 const HASH = { home: 'accueil', catalogue: 'raquettes', marques: 'marques', guides: 'guides', quiz: 'quiz', comparer: 'comparer', 'bons-plans': 'bons-plans', tennis: 'tennis', methode: 'methode', 'mentions-legales': 'mentions-legales', confidentialite: 'confidentialite' };
 function href(p, s) {
-  if (CJ.mode === 'static') {
+  if (CJ.mode === 'static') return CJ.base + hrefS(p, s);
+  return hrefH(p, s);
+}
+function hrefS(p, s) {
+  {
     if (p === 'raquette') return '/raquette-padel/' + s + '/';
     if (p === 'marque') return '/marques/' + s + '/';
     if (p === 'guide') return '/guides/' + s + '/';
@@ -97,6 +102,8 @@ function href(p, s) {
     if (p === 'comparer' && s) return '/comparer/?r=' + s.join(',');
     return STATIC_PATH[p];
   }
+}
+function hrefH(p, s) {
   if (p === 'raquette') return '#raquette-' + s;
   if (p === 'marque') return '#marque-' + s;
   if (p === 'guide') return '#guide-' + s;
@@ -130,7 +137,7 @@ const HEADS = {
 };
 let uid = 0;
 CJ.photos = CJ.photos || [];
-CJ.imgBase = CJ.imgBase || (CJ.mode === 'static' ? '/img/' : 'img/');
+CJ.imgBase = CJ.imgBase || (CJ.mode === 'static' ? CJ.base + '/img/' : 'img/');
 const hasPhoto = (r) => CJ.photos.includes(r.slug);
 const photoBy = (r) => r.brand === 'Kuikma' ? 'Decathlon' : (['bullpadel-xplo-2025', 'adidas-cross-it-ctrl-2026'].includes(r.slug) || /padelmarket/.test((r.src || [])[0] || '')) ? 'Padel Market' : /padelproshop/.test((r.src || [])[0] || '') ? 'PadelPROShop' : /padelreference/.test((r.src || [])[0] || '') ? 'Padel Reference' : /padelnuestro/.test((r.src || [])[0] || '') ? 'Padel Nuestro' : 'Esprit Padel Shop';
 const shopList = () => { const l = D.shops || []; return l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l.join(''); };

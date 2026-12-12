@@ -13,7 +13,8 @@ Mise en ligne sur Vercel : créer un projet, dossier racine = ce dossier, comman
 Avant la mise en ligne : remplir les champs « À compléter » des mentions légales et de la confidentialité (dans `src/core.js`), et remplacer `CJ.site` par le vrai domaine.
 
 ## Hébergement (Cloudflare Pages ou Netlify, gratuit)
-1. Relier ce dépôt GitHub à Cloudflare Pages (ou Netlify).
+0. Version actuelle : GitHub Pages (.github/workflows/site.yml), adresse https://samueldjiane7-beep.github.io/coupjuste/
+1. Avec un domaine : relier ce dépôt à Cloudflare Pages (ou Netlify), ou garder GitHub Pages et changer CJ_BASE et CJ_SITE.
 2. Commande de build : `node build.mjs` · Dossier de sortie : `dist/site` · Node 20 ou plus.
 3. Ajouter le domaine (ex. coupjuste.fr) dans l'onglet « Domaines personnalisés ».
 

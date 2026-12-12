@@ -13,6 +13,7 @@ const FONTS = (base) => ['archivo-italic', 'inter'].map((f) => `<link rel="prelo
 const copyFonts = (dir) => { fs.mkdirSync(dir, { recursive: true }); for (const f of fs.readdirSync(path.join(root, 'src/fonts'))) fs.copyFileSync(path.join(root, 'src/fonts', f), path.join(dir, f)); };
 const SEARCH = 'Guide et comparateur gratuit de raquettes de padel en français. On filtre un catalogue de modèles par forme, niveau, style, toucher, marque et prix, on ouvre des fiches avec notes de puissance, contrôle, confort et maniabilité et prix en boutique, on compare jusqu\'à quatre raquettes et on fait un quiz de profil de joueur. Identité noir carbone, titres en capitales italiques condensées, accent unique vert acide, logo C incliné avec une balle au point d\'impact. Comparable à un comparateur de prix spécialisé sport.';
 
+const BASE = (process.env.CJ_BASE || '').replace(/\/$/, ''), SITE = process.env.CJ_SITE || '';
 const ctx = { console, URL, Intl };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
@@ -33,7 +34,7 @@ const PH = path.join(root, 'tools/photos.json');
 const photos = fs.existsSync(PH) ? JSON.parse(fs.readFileSync(PH, 'utf8')) : {};
 { const live = new Set(ctx.CJ_DATA.padel.map((r) => r.slug)); for (const k of Object.keys(photos)) if (!live.has(k)) delete photos[k]; }
 const plist = Object.keys(photos);
-ctx.CJ = { mode: 'static', photos: plist };
+ctx.CJ = { mode: 'static', photos: plist, base: BASE, site: SITE || undefined };
 vm.runInContext(core, ctx);
 const CJ = ctx.CJ;
 
@@ -42,14 +43,14 @@ fs.rmSync(out, { recursive: true, force: true });
 
 /* ---------- site statique ---------- */
 const site = path.join(out, 'site');
-const appjs = data + `\nglobalThis.CJ={mode:"static",photos:${JSON.stringify(plist)}};\n` + core + '\n' + client;
+const appjs = data + `\nglobalThis.CJ={mode:"static",base:${JSON.stringify(BASE)},photos:${JSON.stringify(plist)}};\n` + core + '\n' + client;
 const HERO = ['head-extreme-pro-2026', 'bullpadel-hack-04-2026', 'siux-electra-st5-stupa-pro-2026'];
 const writeImgs = (dir) => { fs.mkdirSync(path.join(dir, 'hero'), { recursive: true }); for (const [k, v] of Object.entries(photos)) fs.writeFileSync(path.join(dir, k + '.webp'), Buffer.from(v.split(',')[1], 'base64')); for (const h of HERO) fs.copyFileSync(path.join(root, 'src/hero', h + '.webp'), path.join(dir, 'hero', h + '.webp')); };
 writeImgs(path.join(site, 'img'));
 fs.mkdirSync(path.join(site, 'assets'), { recursive: true });
 fs.writeFileSync(path.join(site, 'assets/app.js'), appjs);
 fs.writeFileSync(path.join(site, 'assets/styles.css'), css);
-const toPath = (r) => (r.p === 'raquette' ? `/raquette-padel/${r.s}/` : r.p === 'marque' ? `/marques/${r.s}/` : r.p === 'guide' ? `/guides/${r.s}/` : CJ.href(r.p));
+const toPath = (r) => (r.p === 'raquette' ? `/raquette-padel/${r.s}/` : r.p === 'marque' ? `/marques/${r.s}/` : r.p === 'guide' ? `/guides/${r.s}/` : CJ.href(r.p).slice(BASE.length));
 const urls = [];
 for (const r of CJ.allRoutes()) {
   const v = CJ.render(r);
@@ -59,15 +60,15 @@ for (const r of CJ.allRoutes()) {
   const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${CJ.esc(v.title)}</title><meta name="description" content="${CJ.esc(v.desc)}"><link rel="canonical" href="${canon}">
 <meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="Coup Juste"><meta property="og:title" content="${CJ.esc(v.title)}"><meta property="og:description" content="${CJ.esc(v.desc)}"><meta property="og:url" content="${canon}">
-<meta name="theme-color" content="#0B0D10"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/favicon-180.png">${FONTS('/assets/')}<link rel="stylesheet" href="/assets/styles.css">
+<meta name="theme-color" content="#0B0D10"><link rel="icon" href="${BASE}/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="${BASE}/favicon-180.png">${FONTS(BASE + '/assets/')}<link rel="stylesheet" href="${BASE}/assets/styles.css">
 ${v.ld ? `<script type="application/ld+json">${JSON.stringify(v.ld).replace(/</g, '\\u003c')}</script>` : ''}</head>
-<body data-route='${JSON.stringify(r).replace(/'/g, '&#39;')}'>${CJ.header()}<main id="main">${v.html}</main>${CJ.footer()}<script src="/assets/app.js" defer></script></body></html>`;
+<body data-route='${JSON.stringify(r).replace(/'/g, '&#39;')}'>${CJ.header()}<main id="main">${v.html}</main>${CJ.footer()}<script src="${BASE}/assets/app.js" defer></script></body></html>`;
   const dir = path.join(site, p);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'index.html'), html);
 }
 const nf = CJ.render({ p: 'notfound' });
-fs.writeFileSync(path.join(site, '404.html'), `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${nf.title}</title>${FONTS('/assets/')}<link rel="stylesheet" href="/assets/styles.css"></head><body>${CJ.header()}<main>${nf.html}</main>${CJ.footer()}</body></html>`);
+fs.writeFileSync(path.join(site, '404.html'), `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${nf.title}</title>${FONTS(BASE + '/assets/')}<link rel="stylesheet" href="${BASE}/assets/styles.css"></head><body>${CJ.header()}<main>${nf.html}</main>${CJ.footer()}</body></html>`);
 fs.copyFileSync(path.join(root, 'src/favicon.svg'), path.join(site, 'favicon.svg'));
 for (const f of ['favicon-32.png', 'favicon-180.png', 'favicon-512.png']) if (fs.existsSync(path.join(root, 'src', f))) fs.copyFileSync(path.join(root, 'src', f), path.join(site, f));
 copyFonts(path.join(site, 'assets/fonts'));
