@@ -1,0 +1,4 @@
+dist/
+node_modules/
+tools/update_report.json
+.DS_Store
