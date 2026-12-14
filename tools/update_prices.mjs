@@ -47,30 +47,35 @@ function parseJsonLd(html) {
   return { price: Math.min(...pool.map((o) => Number(String(o.price ?? o.lowPrice).replace(',', '.')))), stock: inS.length > 0 };
 }
 
-/* ---------- robots.txt ---------- */
+/* ---------- robots.txt (règles du groupe *, jokers * et $, la règle la plus longue l'emporte) ---------- */
 const robots = {};
+const rx = (p) => new RegExp('^' + p.replace(/[.+?^{}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$'));
 async function allowed(u) {
-  const { origin, pathname } = new URL(u);
+  const { origin, pathname, search } = new URL(u);
   if (!(origin in robots)) {
     robots[origin] = [];
     try {
       const t = await (await fetch(origin + '/robots.txt', { headers: { 'user-agent': UA } })).text();
-      let on = false;
+      let on = false, prevUA = false;
       for (const line of t.split(/\r?\n/)) {
-        const [k, ...v] = line.split(':'); const key = k.trim().toLowerCase(), val = v.join(':').trim();
-        if (key === 'user-agent') on = val === '*' || /coupjuste/i.test(val);
-        else if (on && key === 'disallow' && val) robots[origin].push(val.replace(/\*.*$/, ''));
+        const [k, ...v] = line.replace(/#.*$/, '').split(':'); const key = k.trim().toLowerCase(), val = v.join(':').trim();
+        if (key === 'user-agent') { const me = val === '*' || /coupjuste/i.test(val); on = prevUA ? on || me : me; prevUA = true; continue; }
+        prevUA = false;
+        if (on && (key === 'disallow' || key === 'allow') && val) robots[origin].push({ allow: key === 'allow', len: val.length, re: rx(val) });
       }
     } catch { /* pas de robots.txt lisible : on continue */ }
   }
-  return !robots[origin].some((p) => p && pathname.startsWith(p));
+  const p = pathname + search;
+  const hit = robots[origin].filter((r) => r.re.test(p)).sort((a, b) => b.len - a.len || b.allow - a.allow)[0];
+  return !hit || hit.allow;
 }
 
 async function fetchOffer(url) {
   const host = new URL(url).hostname.replace(/^www\./, '');
-  if (!(await allowed(url))) return { err: 'robots' };
   const shopify = SHOPIFY.has(host);
-  const res = await fetch(shopify ? url.replace(/[?#].*$/, '') + '.js' : url, { headers: { 'user-agent': UA, accept: shopify ? 'application/json' : 'text/html' }, redirect: 'follow', signal: AbortSignal.timeout(20000) });
+  const target = shopify ? url.replace(/[?#].*$/, '') + '.js' : url;
+  if (!(await allowed(target))) return { err: 'robots' };
+  const res = await fetch(target, { headers: { 'user-agent': UA, accept: shopify ? 'application/json' : 'text/html' }, redirect: 'follow', signal: AbortSignal.timeout(20000) });
   if (res.status === 404 || res.status === 410) return { err: 'gone' };
   if (!res.ok) return { err: 'http ' + res.status };
   const r = shopify ? parseShopifyJs(await res.json()) : parseJsonLd(await res.text());
