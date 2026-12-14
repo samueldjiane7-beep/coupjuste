@@ -1,0 +1,17 @@
+{
+ "date": "2026-12-14",
+ "ok": 1970,
+ "changed": 156,
+ "suspect": [],
+ "errors": {
+  "http 403": [
+   "https://www.decathlon.fr/p/raquette-de-padel-kuikma-power-carbon/338037/c1c4m8959246",
+   "https://www.decathlon.fr/p/raquette-de-padel-kuikma-control-carbon/338084/c1c4m8959249",
+   "https://www.decathlon.fr/p/raquette-de-padel-kuikma-pr-hybrid-carbon-coki-nieto/341828/m8979558",
+   "https://www.decathlon.fr/p/raquette-de-padel-kuikma-pr-comfort/352005/c1c14m8960888"
+  ],
+  "gone": [
+   "https://esprit-padel-shop.com/products/raquette-de-padel-bullpadel-wonder-2026"
+  ]
+ }
+}
